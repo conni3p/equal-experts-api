@@ -1,0 +1,38 @@
+name: Test and deploy Gists api 
+
+on:
+  push: 
+    branches: [main, feature/*]
+  pull_request:
+    branches: [main]
+
+env: 
+  IMAGE_NAME: gists-api
+  IMAGE_TAG: latest
+
+jobs:
+  deploy:
+    runs-on: self-hosted  # targets your local runner
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Stop existing container
+        run: docker stop gists-api || true && docker rm gists-api || true
+
+      - name: Build Docker image
+        run: docker build -t gists-api:latest ../../.
+
+      - name: Run container
+        run: |
+          docker run -d \
+            --name gists-api \
+            --restart unless-stopped \
+            -p 8080:8080
+            mgists-api:latest
+
+      - name: Health check
+        run: |
+          sleep 5
+          curl -f http://localhost:8080/health || exit 1
